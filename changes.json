@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T09:29+03:00",
+ "updated": "2026-11-30T11:55+03:00",
  "files": {
   "today": {
    "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm1.docx",
@@ -29,29 +29,8 @@
   "tomorrow": {
    "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm2.docx",
    "ok": true,
-   "date": "2026-11-30",
-   "entries": [
-    {
-     "pairs": [
-      2
-     ],
-     "text": "По расписанию | замещение | Информатика (1) | Каневский А. С. | к/к3"
-    },
-    {
-     "pairs": [
-      3
-     ],
-     "text": "ПОЗИ | Сиволова О. Г. | МДК.01.01 | Кириллова М. А. | 401"
-    },
-    {
-     "pairs": [
-      5
-     ],
-     "text": "По расписанию | замещение | Информатика (2) | Каневский А. С. | к/к3"
-    }
-   ],
-   "stale": true,
-   "error": "HTTP Error 404: Not Found"
+   "date": "2026-12-01",
+   "entries": []
   }
  }
 }
