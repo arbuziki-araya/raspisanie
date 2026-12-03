@@ -1,16 +1,8 @@
 {
- "updated": "2026-12-03T14:31+03:00",
+ "updated": "2026-12-03T17:25+03:00",
  "files": {
   "today": {
    "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm1.docx",
-   "ok": true,
-   "date": "2026-12-02",
-   "entries": [],
-   "stale": true,
-   "error": "HTTP Error 404: Not Found"
-  },
-  "tomorrow": {
-   "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm2.docx",
    "ok": true,
    "date": "2026-12-03",
    "entries": [
@@ -43,6 +35,43 @@
       4
      ],
      "text": "Перенос с 1 пары | МДК.01.01(1) | Кириллова М. А. | 401"
+    }
+   ]
+  },
+  "tomorrow": {
+   "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm2.docx",
+   "ok": true,
+   "date": "2026-12-04",
+   "entries": [
+    {
+     "pairs": [
+      2
+     ],
+     "text": "Ин язык в ПД (1) | Володина Е. К. | ТСИ (1) | Каневский А. С. | к/к3"
+    },
+    {
+     "pairs": [
+      3
+     ],
+     "text": "ТСИ | Каневский А. С. | Информатика (1)\nТСИ (2) | Кириллова М. А.\nКаневский А. С. | 401\nк/3"
+    },
+    {
+     "pairs": [
+      4
+     ],
+     "text": "Информатика (1)\nТСИ (2) | Вакансия \nКаневский А. С. | ТСИ | Каневский А. С. | к/к3"
+    },
+    {
+     "pairs": [
+      5
+     ],
+     "text": "ТСИ (1) | Каневский А. С. | Ин язык в ПД (1) | Володина Е. К. | 208"
+    },
+    {
+     "pairs": [
+      5
+     ],
+     "text": "Информатика (2) | Вакансия | Информатика (2) | Итунина Е. А. | к/к4"
     }
    ]
   }
