@@ -152,7 +152,7 @@ function structuredSets(st){
 
 function parseChange(arg){
   const st=arg&&typeof arg==="object"&&arg.now?arg:null;
-  const text=st?arg.text:arg;
+  const text=arg&&typeof arg==="object"?arg.text:arg;   // запись целиком (из changes.json) или просто строка
   const pre=st?structuredSets(st):null;
   const sets=pre?pre.sets:[];let moved=pre?pre.moved:null;
   const cells=pre?[]:String(text||"").split("|").map(s=>s.trim()).filter(Boolean);
