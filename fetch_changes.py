@@ -59,7 +59,8 @@ def dedupe(texts):
     return out
 
 
-def parse(doc):
+def parse_legacy(doc):
+    """Запасной разбор «на угад» — на случай, если колледж изменит формат таблицы."""
     entries = []
     for table in doc.tables:
         header, cur = None, None
@@ -93,6 +94,68 @@ def parse(doc):
         for p in doc.paragraphs:
             if is_ours(p.text):
                 entries.append({"pairs": [], "text": p.text.strip()})
+    return entries
+
+
+def uniq_cells(row):
+    """Ячейки строки без повторов: python-docx отдаёт объединённую ячейку несколько раз подряд."""
+    out, seen = [], []
+    for c in row.cells:
+        if any(c._tc is t for t in seen):
+            continue
+        seen.append(c._tc)
+        out.append(c)
+    return out
+
+
+def cell_lines(cell):
+    """Строки внутри ячейки: так колледж записывает подгруппы (1 строка = 1 подгруппа)."""
+    return [x.strip() for x in cell.text.split("\n") if x.strip()]
+
+
+def parse_columns(doc):
+    """Разбор по колонкам: Группа | Пара | Было (предмет, преподаватель) | Стало (предмет, преподаватель) | Ауд.
+    Что в какой колонке стоит — известно по месту, а не по виду текста.
+    Возвращает None, если такой таблицы в файле нет (тогда включается запасной разбор)."""
+    found, entries = False, []
+    for table in doc.tables:
+        rows = [uniq_cells(r) for r in table.rows]
+        head = "\n".join(c.text for r in rows[:3] for c in r).lower()
+        if "было" not in head or "стало" not in head:
+            continue
+        found, group = True, ""
+        for cells in rows:
+            if not any(c.text.strip() for c in cells):
+                continue                                   # пустая строка
+            if len(cells) != 7:                            # строка не по формату
+                texts = [c.text.strip() for c in cells if c.text.strip()]
+                if any(is_ours(t) for t in texts):
+                    entries.append({"pairs": [], "text": " | ".join(dedupe(texts))})
+                continue
+            g = cells[0].text.strip()
+            if g.lower() == "группа":
+                continue                                   # шапка
+            if g:
+                group = g                                  # пустая группа = продолжение предыдущей
+            if not is_ours(group):
+                continue
+            was_s, was_t = cell_lines(cells[2]), cell_lines(cells[3])
+            now_s, now_t, room = cell_lines(cells[4]), cell_lines(cells[5]), cell_lines(cells[6])
+            if not (was_s or was_t or now_s or now_t or room):
+                continue
+            entries.append({
+                "pairs": pairs_of(cells[1].text),
+                "text": " | ".join("\n".join(x) for x in (was_s, was_t, now_s, now_t, room) if x),
+                "was": {"subj": was_s, "teacher": was_t},
+                "now": {"subj": now_s, "teacher": now_t, "room": room},
+            })
+    return entries if found else None
+
+
+def parse(doc):
+    entries = parse_columns(doc)
+    if entries is None:                                    # формат файла незнакомый
+        entries = parse_legacy(doc)
     return entries
 
 
