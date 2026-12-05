@@ -143,7 +143,7 @@ function structuredSets(st){
     return !/^(по\s+замене|подстановка|замещение)$/i.test(l);
   });
   const ws=take(st.was&&st.was.subj),ns=take(st.now&&st.now.subj);
-  if(!ns.length)return null;                                   // нечего показать как «стало» — пусть разберёт запасной способ по тексту
+  if(!ns.length)return null;                                   
   const sets=[];
   if(ws.length)sets.push({subj:ws,teacher:st.was.teacher||[],room:[]});
   sets.push({subj:ns,teacher:st.now.teacher||[],room:st.now.room||[]});
@@ -157,7 +157,7 @@ function parseChange(arg){
   const sets=pre?pre.sets:[];let moved=pre?pre.moved:null;
   const cells=pre?[]:String(text||"").split("|").map(s=>s.trim()).filter(Boolean);
   for(const [ci,c] of cells.entries()){
-    const mv=c.match(/^перенос\s+с\s+(\d+)\s*пар/i);          // «Перенос с 4 пары»
+    const mv=c.match(/^перенос\s+с\s+(\d+)\s*пар/i);
     if(mv){moved=+mv[1];continue}
     if(/^по\s+замене$/i.test(c))continue;
     const lines=c.split("\n").map(s=>s.trim()).filter(Boolean);
@@ -183,17 +183,15 @@ function parseChange(arg){
 }
 
 const lkey=l=>norm(l.subj)+"|"+norm(l.teacher)+"|"+norm(l.room);
-// «МДК.01.01» и «МДК.01.01 Операционные системы» — один предмет
 const sameSubj=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))};
 
-// Итог по паре для одной подгруппы s (1 или 2):
 // same — пара как в расписании, rep — заменена (есть что было), add — подстановка (раньше пары не было)
 function resolveFor(base,chs,s){
   const b=base.filter(l=>!l.sg||l.sg===s),c=chs.filter(e=>!e.sg||e.sg===s);
   if(!c.length)return b.map(l=>({kind:"same",l}));
   const left=b.slice(),rows=[],reps=[];
   c.forEach(e=>{
-    const i=left.findIndex(l=>lkey(l)===lkey(e.now));   // замена совпала с расписанием — не выделяем
+    const i=left.findIndex(l=>lkey(l)===lkey(e.now));   // замена совпала с расписанием — с хрена ли тогда выделять собственно
     if(i>=0)rows.push({kind:"same",l:left.splice(i,1)[0]});else reps.push(e);
   });
   reps.forEach(e=>{
@@ -201,14 +199,14 @@ function resolveFor(base,chs,s){
     if(k<0&&left.length&&!e.syn)k=0;
     if(e.syn&&k<0)return;                                                 // перенос: такой пары у этой подгруппы не было
     const o=k>=0?left.splice(k,1)[0]:(e.old||null);
-    if(isNone(e.now)&&!o)return;                                          // «Нет», а пары и не было — показывать нечего
+    if(isNone(e.now)&&!o)return;                                          // «Нет», а пары и не было
     rows.push({kind:o?"rep":"add",l:e.now,old:o,moved:e.moved,movedTo:e.movedTo});
   });
   left.forEach(l=>rows.push({kind:"same",l}));
   return rows;
 }
 
-// view: 1 или 2 — одна подгруппа; 0 — обе (если у подгрупп одно и то же, показываем один раз, иначе с метками 1/2 п/г)
+// view: 1 или 2 — одна подгруппа; 0 — обе
 function resolvePair(base,chs,view){
   if(view)return resolveFor(base,chs,view);
   const r1=resolveFor(base,chs,1),r2=resolveFor(base,chs,2);
@@ -341,7 +339,7 @@ a.onclick=()=>{n++;
   setTimeout(()=>{
     img.style.display="block";img.style.animation="shake .1s infinite";
     s.play();if(navigator.vibrate)navigator.vibrate([300,100,300]);
-    setTimeout(close, 4000); // <-- Вот эта строчка сама всё закроет ровно через 5 сек
+    setTimeout(close, 4000);
   },4000);
 
  const close=()=>{img.style.display="none";d.style.opacity="0";d.style.pointerEvents="none";s.pause();s.currentTime=0};
