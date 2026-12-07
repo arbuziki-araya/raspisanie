@@ -60,7 +60,7 @@ def dedupe(texts):
 
 
 def parse_legacy(doc):
-    """На случай, если колледж изменит формат таблицы."""
+    """Запасной разбор «на угад» — на случай, если колледж изменит формат таблицы."""
     entries = []
     for table in doc.tables:
         header, cur = None, None
@@ -109,12 +109,14 @@ def uniq_cells(row):
 
 
 def cell_lines(cell):
+    """Строки внутри ячейки: так колледж записывает подгруппы (1 строка = 1 подгруппа)."""
     return [x.strip() for x in cell.text.split("\n") if x.strip()]
 
 
 def parse_columns(doc):
-    """Разбор по колонкам. Что в какой колонке стоит — известно по месту, а не по виду текста.
-    Возвращает None, если такой таблицы в файле нет (запасной разбор)."""
+    """Разбор по колонкам: Группа | Пара | Было (предмет, преподаватель) | Стало (предмет, преподаватель) | Ауд.
+    Что в какой колонке стоит — известно по месту, а не по виду текста.
+    Возвращает None, если такой таблицы в файле нет (тогда включается запасной разбор)."""
     found, entries = False, []
     for table in doc.tables:
         rows = [uniq_cells(r) for r in table.rows]
@@ -158,7 +160,7 @@ def parse(doc):
 
 
 def load_previous():
-    """если сайт колледжа недоступен, оставляем из него последние удачные данные."""
+    """Прошлый changes.json: если сайт колледжа недоступен, оставляем из него последние удачные данные."""
     try:
         with open("changes.json", encoding="utf-8") as f:
             return json.load(f)
@@ -193,7 +195,6 @@ def main():
     with open("changes.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=1)
     print(json.dumps(result, ensure_ascii=False, indent=1))
-# сукаааааааааа
 
 
 if __name__ == "__main__":
