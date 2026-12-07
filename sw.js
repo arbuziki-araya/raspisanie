@@ -1,8 +1,9 @@
 // Service worker расписания 612-Б.
 // Идея: данные всегда берём из сети (актуальность важнее), кэш — только запас, когда сети нет.
-const CACHE = "raspisanie-v2";   // увеличить номер, если поменялся sw.js или картинки (png берутся из кэша)
+const CACHE = "raspisanie-v3";   // увеличить номер, если поменялся sw.js или картинки (png берутся из кэша)
 const SHELL = ["./", "index.html", "bells.html", "console.html", "theme.css", "schedule.js", "changes.json",
-               "manifest.json", "icon-192.png", "icon-512.png", "scream.png"];
+               "manifest.json", "icon-192.png", "icon-512.png", "scream.png",
+               "fonts/612b-mono-regular.woff", "fonts/612b-mono-bold.woff"];
 const NET_TIMEOUT = 4000;        // медленная сеть дольше 4 с — показываем сохранённое
 
 self.addEventListener("install", e => {
@@ -51,7 +52,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (req.headers.has("range")) return;          // звук и видео отдаём браузеру как есть
-  if (/\.(png|ico)$/.test(url.pathname)) return e.respondWith(cacheFirst(req));
+  if (/\.(png|ico|woff)$/.test(url.pathname)) return e.respondWith(cacheFirst(req));
   if (/\.(html|js|json|css)$/.test(url.pathname) || url.pathname.endsWith("/"))
     return e.respondWith(networkFirst(req));
 });

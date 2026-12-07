@@ -1,12 +1,14 @@
 /* Общая тёмная тема сайта. Подключается всеми страницами: <link rel="stylesheet" href="theme.css">
    Цветовые схемы переключаются командой theme в терминале: green (по умолчанию), amber, dracula. */
+@font-face{font-family:"612b Mono";src:url(fonts/612b-mono-regular.woff) format("woff");font-weight:400;font-style:normal;font-display:swap;size-adjust:112%}
+@font-face{font-family:"612b Mono";src:url(fonts/612b-mono-bold.woff) format("woff");font-weight:700;font-style:normal;font-display:swap;size-adjust:112%}
 :root{color-scheme:dark;--bg:#000;--bg0:#07150b;--card:#040b06;--ink:#b4f5c2;--mute:#4f9a64;--line:#1d5a33;--chip:#0a1a0f;--acc:#39ff7a;--onacc:#001a08;--warn:#ffb000;--warnbg:#1a1200;--add:#4de1ff;--addbg:#001a1f;--glow:57,255,122}
 :root[data-colors=amber]{--bg:#000;--bg0:#140d02;--card:#0b0700;--ink:#ffd89a;--mute:#b98a3a;--line:#5a3a0a;--chip:#1a1100;--acc:#ffb000;--onacc:#1a0f00;--warn:#ff6a3d;--warnbg:#1f0d05;--add:#9be3d0;--addbg:#06201b;--glow:255,176,0}
 :root[data-colors=dracula]{--bg:#21222c;--bg0:#2d2f3d;--card:#282a36;--ink:#f8f8f2;--mute:#8f9ad1;--line:#44475a;--chip:#343746;--acc:#bd93f9;--onacc:#1e1f29;--warn:#ffb86c;--warnbg:#3a2d1b;--add:#8be9fd;--addbg:#1f3a42;--glow:189,147,249}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-tap-highlight-color:transparent;background:radial-gradient(ellipse at 50% 0,var(--bg0) 0,var(--bg) 65%) fixed var(--bg)}
 ::selection{background:var(--acc);color:var(--onacc)}
-body{font:15px/1.45 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;background:transparent;color:var(--ink);padding:20px 16px 60px;max-width:640px;margin:0 auto}
+body{font:15px/1.45 "612b Mono",ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;background:transparent;color:var(--ink);padding:20px 16px 60px;max-width:640px;margin:0 auto}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.2) 2px 3px)}
 h1{font-size:24px;font-weight:700;letter-spacing:-.5px;text-shadow:0 0 10px rgba(var(--glow),.35)}
 h1::before{content:"> ";color:var(--acc)}
