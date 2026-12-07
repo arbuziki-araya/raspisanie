@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<title>612b terminal</title>
+<link rel="stylesheet" href="theme.css">
+<script>try{var c=localStorage.getItem("colors");if(c)document.documentElement.dataset.colors=c}catch(e){}</script>
+<style>
+body{padding:16px 14px 40px}
+.top{color:var(--mute);font-size:12px;margin-bottom:10px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+#out{font-size:14px;line-height:1.5}
+#out .l{display:block;white-space:pre-wrap;word-break:break-word;min-height:1.5em}
+#out .cmd b{color:var(--acc);font-weight:400}
+#out .err{color:var(--warn)}
+#out .dim{color:var(--mute)}
+#out .hl{color:var(--acc);text-shadow:0 0 8px rgba(var(--glow),.35)}
+.prompt{display:flex;align-items:center;gap:8px;margin-top:2px}
+.ps{color:var(--acc);white-space:nowrap;font-size:14px}
+#in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:16px;caret-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:13px;padding:4px 10px;cursor:pointer}
+.chips button:active{background:var(--acc);color:var(--onacc)}
+
+.ps.root{color:var(--warn)}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto}
+#out .blk i{display:inline-block;width:2ch;height:1em;margin-right:3px;vertical-align:-2px}
+#fx{position:fixed;inset:0;z-index:300;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+#fx.on{display:flex}
+#fx .big{font-size:34px;font-weight:700;color:var(--acc);text-shadow:0 0 14px rgba(var(--glow),.5)}
+#fx video{max-width:100%;max-height:100%}
+#player{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s ease;position:sticky;top:0;z-index:20;background:var(--bg)}
+#player.open{grid-template-rows:1fr}
+#player .pw{overflow:hidden;min-height:0}
+#pbox{margin:6px 0 10px;border:1px solid var(--line);border-radius:22px;background:#000;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:110px;box-shadow:0 0 18px rgba(var(--glow),.18)}
+#pbox video{display:block;max-width:100%;max-height:38vh;background:#000}
+#pbox video:not([src]){display:none}
+#pph{color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){#player{transition:none}}
+</style>
+</head>
+<body>
+<main id="screen">
+<section id="player" aria-label="плеер"><div class="pw"><div id="pbox"><video id="pv" playsinline preload="metadata"></video><span id="pph">плеер: play &lt;номер&gt;</span></div></div></section>
+<div class="top">612b terminal</div>
+<div id="out"></div>
+<form id="f" class="prompt" autocomplete="off"><span id="ps" class="ps">612b:~$</span><input id="in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Команда"></form>
+<div id="chips" class="chips"></div>
+</main>
+<div id="fx"></div>
+<script>
+(function(){
+"use strict";
+
+var OWNER="612b";
+var NO_VIDEO="media/no2.mp4";
+var NO_DELAY=2000;
+var PLAYER_BASE="https://arbuziki-araya.github.io/media_for_raspisanie/video/";
+var THEMES=["green","amber","dracula"];
+var PAGES={
+  schedule:{url:"index.html",desc:"расписание"},
+  bells:{url:"bells.html",desc:"звонки"}
+};
+
+var out=document.getElementById("out"),inp=document.getElementById("in"),form=document.getElementById("f"),
+    chips=document.getElementById("chips"),ps=document.getElementById("ps"),screen=document.getElementById("screen"),fx=document.getElementById("fx");
+var hist=[],hi=0,busy=false,root=false,game=null,started=Date.now();
+var pl={on:false,n:0},plLast=0;
+var reduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+function down(){window.scrollTo(0,document.body.scrollHeight)}
+function line(t,cls){var d=document.createElement("span");d.className="l"+(cls?" "+cls:"");d.textContent=t;out.appendChild(d);down();return d}
+function say(t,cls){(Array.isArray(t)?t:[t]).forEach(function(x){line(x,cls)})}
+function kv(k,v){var d=document.createElement("span");d.className="l kv";var b=document.createElement("b");b.textContent=k+": ";d.appendChild(b);d.appendChild(document.createTextNode(v));out.appendChild(d)}
+function promptText(){return game?"guess>":(root?"612b:~#":"612b:~$")}
+function setPrompt(){ps.textContent=promptText();ps.className="ps"+(root?" root":"")}
+function echo(raw){var d=document.createElement("span");d.className="l cmd";var b=document.createElement("b");b.textContent=promptText()+" ";d.appendChild(b);d.appendChild(document.createTextNode(raw));out.appendChild(d)}
+function go(url){setTimeout(function(){location.href=url},350)}
+function colors(){return document.documentElement.dataset.colors||"green"}
+function setColors(t){
+  var el=document.documentElement;
+  if(t==="green")delete el.dataset.colors;else el.dataset.colors=t;
+  try{if(t==="green")localStorage.removeItem("colors");else localStorage.setItem("colors",t)}catch(e){}
+  var m=document.querySelector('meta[name=theme-color]');
+  if(m)m.setAttribute("content",getComputedStyle(el).getPropertyValue("--bg").trim()||"#000");
+}
+
+async function spinner(ms,label){
+  var d=line("","dim"),f="|/-\\",i=0;
+  var t=setInterval(function(){d.textContent=f[i++%4]+" "+label},110);
+  await wait(ms);clearInterval(t);d.remove();
+}
+
+var MAN={
+  help:{name:"список команд",syn:"help [команда]",desc:["Без аргументов выводит все команды.","С именем команды выводит её синтаксис."],ex:["help","help kill"]},
+  man:{name:"руководство по команде",syn:"man <команда>",desc:["Выводит полное описание команды."],ex:["man kill"]},
+  clear:{name:"очистить экран",syn:"clear",desc:["Стирает вывод. История команд сохраняется."]},
+  goto:{name:"перейти на страницу сайта",syn:"goto [страница]",desc:["Без аргумента выводит список страниц."],ex:["goto bells"]},
+  exit:{name:"завершить сеанс",syn:"exit",desc:["В режиме root выходит из root.","Иначе закрывает терминал и переходит на главную страницу."]},
+  theme:{name:"сменить цветовую схему",syn:"theme [green|amber|dracula]",desc:["Меняет цвета всех страниц сайта и запоминает выбор.","Без аргумента выводит доступные схемы."],ex:["theme amber","theme green"]},
+  whoami:{name:"показать текущего пользователя",syn:"whoami",desc:["Выводит guest или root.","Философский вопрос остаётся без ответа."]},
+  date:{name:"текущая дата и время",syn:"date",desc:["Показывает дату и время на устройстве."]},
+  coinflip:{name:"подбросить монетку",syn:"coinflip",desc:["Орёл или решка. Честный генератор: монетка не знает про твои оценки."]},
+  guess:{name:"игра: угадай число",syn:"guess",desc:["Число от 1 до 100, 7 попыток.","После каждой попытки подсказка: больше или меньше.","Выход из игры: q."],note:["Делить диапазон пополам. Тогда 7 попыток хватит всегда."]},
+  neofetch:{name:"сведения о системе",syn:"neofetch",desc:["Показывает ОС, хост, оболочку, тему, аптайм и размер экрана."],note:["Оболочка shitty-sh не сертифицирована ни одним уважающим себя дистрибутивом."]},
+  sudo:{name:"выполнить команду с правами root",syn:"sudo <команда>  |  sudo -i",desc:["sudo <команда> выполняет одну команду от имени root.","sudo -i включает режим root до команды exit."],ex:["sudo kill -9 terminal","sudo -i"]},
+  ps:{name:"список процессов",syn:"ps",desc:["Выводит запущенные процессы."]},
+  kill:{name:"отправить сигнал процессу",syn:"kill [-9] <pid|имя>",desc:["Требует прав root.","Без -9 процесс игнорирует сигнал.","Процессы выводит команда ps."],ex:["ps","sudo kill -9 terminal"]},
+  shutdown:{name:"выключить систему",syn:"shutdown [now]",desc:["Требует прав root.","Экран сворачивается, терминал закрывается, происходит переход на главную страницу."],ex:["sudo shutdown","sudo shutdown now"]},
+  play:{name:"воспроизвести видео",syn:"play <номер>",desc:["Включает в плеере видео с указанным номером.","Номер соответствует имени файла в репозитории видео."],ex:["play 1"]},
+  pause:{name:"приостановить видео",syn:"pause",desc:["Ставит воспроизведение на паузу."]},
+  resume:{name:"продолжить видео",syn:"resume",desc:["Продолжает воспроизведение с места паузы."]},
+  stop:{name:"закрыть плеер",syn:"stop",desc:["Останавливает видео и сворачивает плеер.","Плеер сохраняется при обновлении страницы, пока не выполнена команда stop."]}
+};
+function manPage(n,orig){
+  var m=MAN[n];
+  if(!m||(CMDS[n]&&(CMDS[n].hidden||!avail(CMDS[n])))){say("Нет руководства по: "+(orig||n),"err");return}
+  say("НАЗВАНИЕ","hl");say("  "+n+" — "+m.name);
+  say("");say("СИНТАКСИС","hl");say("  "+m.syn);
+  say("");say("ОПИСАНИЕ","hl");m.desc.forEach(function(x){say("  "+x)});
+  if(m.ex){say("");say("ПРИМЕРЫ","hl");m.ex.forEach(function(x){say("  "+x)})}
+  if(m.note){say("");say("ЗАМЕЧАНИЯ","hl");m.note.forEach(function(x){say("  "+x)})}
+}
+
+var CMDS={},ALIAS={};
+function def(name,o){CMDS[name]=o}
+function avail(c){return c&&(!c.gate||pl.on)}
+function names(){return Object.keys(CMDS).filter(function(k){return !CMDS[k].hidden&&avail(CMDS[k])})}
+
+def("help",{desc:"список команд",usage:"help [команда]",run:function(a){
+  if(a[0]){
+    var c=CMDS[a[0].toLowerCase()];
+    if(!c||c.hidden||!avail(c)){say("help: нет справки по: "+a[0],"err");return}
+    say(c.usage||a[0]);say(c.desc,"dim");return;
+  }
+  say("Доступные команды:");
+  names().forEach(function(k){say("  "+k.padEnd(10)+CMDS[k].desc)});
+}});
+
+def("man",{desc:"подробное руководство",usage:"man <команда>",run:function(a){
+  if(!a[0]){say("man: нужна команда. Пример: man kill","err");return}
+  manPage(ALIAS[a[0].toLowerCase()]||a[0].toLowerCase(),a[0]);
+}});
+
+def("clear",{desc:"очистить экран",run:function(){out.textContent=""}});
+
+def("goto",{desc:"перейти на страницу",usage:"goto <страница>",run:function(a){
+  if(!a[0]){
+    say("Использование: goto <страница>");say("Страницы:","dim");
+    Object.keys(PAGES).forEach(function(k){say("  "+k.padEnd(10)+PAGES[k].desc)});return;
+  }
+  var p=PAGES[a[0].toLowerCase()];
+  if(!p){say("goto: нет такой страницы: "+a[0],"err");return}
+  go(p.url);
+}});
+
+def("theme",{desc:"сменить цветовую схему",usage:"theme [green|amber|dracula]",run:function(a){
+  if(!a[0]){say("Схемы: "+THEMES.join(", "));say("Сейчас: "+colors(),"dim");return}
+  var t=a[0].toLowerCase();
+  if(THEMES.indexOf(t)<0){say("theme: нет такой схемы: "+a[0],"err");say("Доступно: "+THEMES.join(", "),"dim");return}
+  setColors(t);say("Схема: "+t,"hl");
+}});
+
+def("whoami",{desc:"кто ты",run:function(){say(root?"root":"guest")}});
+def("date",{desc:"текущая дата и время",run:function(){say(new Date().toLocaleString("ru-RU"))}});
+
+def("coinflip",{desc:"орёл или решка",run:async function(){
+  await spinner(700,"монета в воздухе…");
+  say(Math.random()<0.5?"Орёл":"Решка","hl");
+}});
+
+def("neofetch",{desc:"сведения о системе",run:function(){
+  var up=Math.max(1,Math.round((Date.now()-started)/60000));
+  ["┌──────────┐","│  612-Б   │","│  >_      │","└──────────┘"].forEach(function(x){say(x,"hl")});
+  say((root?"root":"guest")+"@"+OWNER);say("─".repeat(14),"dim");
+  kv("ОС","Сайт v1.0");kv("Хост",OWNER);kv("Ядро","GitHub Pages");kv("Оболочка","shitty-sh");
+  kv("Терминал","612b terminal v1.0");kv("Тема",colors());kv("Аптайм",up+" мин");
+  kv("Экран",window.innerWidth+"×"+window.innerHeight);kv("Команд",String(names().length));
+  var b=document.createElement("span");b.className="l blk";
+  ["--acc","--warn","--add","--mute"].forEach(function(v){var i=document.createElement("i");i.style.background="var("+v+")";b.appendChild(i)});
+  out.appendChild(b);
+}});
+
+def("guess",{desc:"игра: угадай число",run:function(){
+  game={n:1+Math.floor(Math.random()*100),left:7};
+  setPrompt();
+  say(["Я загадал число от 1 до 100. У тебя 7 попыток.","Пиши число. Выход: q"]);
+}});
+function playGuess(text){
+  if(/^(q|quit|exit|выход)$/i.test(text)){say("Игра окончена. Было загадано: "+game.n,"dim");game=null;setPrompt();return}
+  var g=parseInt(text,10);
+  if(!(g>=1&&g<=100)){say("Введи число от 1 до 100 (или q, чтобы выйти).","err");return}
+  game.left--;
+  if(g===game.n){say("Верно! Использовано попыток: "+(7-game.left)+" из 7.","hl");game=null;setPrompt();return}
+  if(game.left<=0){say("Попытки кончились. Было загадано: "+game.n,"err");game=null;setPrompt();return}
+  say((g<game.n?"Больше ↑":"Меньше ↓")+"   (осталось попыток: "+game.left+")","dim");
+}
+
+function hasRights(c){return root||(c&&c.sudo)}
+function runAs(a){
+  var n=a[0].toLowerCase(),c=CMDS[n];
+  if(!avail(c)){say("sudo: "+a[0]+": команда не найдена","err");return}
+  return c.run(a.slice(1),{sudo:true});
+}
+function isRmRf(a){var f=a.filter(function(x){return x[0]==="-"}).join("");return /r/.test(f)&&/f/.test(f)&&a.indexOf("/")>=0}
+async function leave(){location.href="index.html";await wait(3000)}
+window.addEventListener("pageshow",function(e){
+  if(!e.persisted)return;
+  screen.getAnimations().forEach(function(x){x.cancel()});
+  screen.style.visibility="visible";screen.style.transformOrigin="";
+  fx.className="";fx.textContent="";busy=false;inp.readOnly=false;
+});
+
+def("sudo",{desc:"команда от имени root",usage:"sudo <команда>  |  sudo -i",run:async function(a){
+  if(!a.length){say("использование: sudo <команда>  |  sudo -i","err");return}
+  if(a[0]==="-i"){
+    if(root)return;
+    await spinner(1300,"проверка прав…");
+    root=true;return;
+  }
+  if(!root)await spinner(1400,"проверка прав…");
+  return runAs(a);
+}});
+
+var PROCS=[{pid:412,name:"terminal"}];
+def("ps",{desc:"список процессов",run:function(){
+  say("  PID  NAME");
+  PROCS.forEach(function(p){say(String(p.pid).padStart(5)+"  "+p.name)});
+}});
+
+def("kill",{desc:"завершить процесс",usage:"kill [-9] <pid|имя>",run:async function(a,ctx){
+  var nine=a.indexOf("-9")>=0,t=a.filter(function(x){return x[0]!=="-"})[0];
+  if(!t){say("использование: kill [-9] <pid|имя>","err");return}
+  var p=PROCS.filter(function(x){return String(x.pid)===t||x.name===t.toLowerCase()})[0];
+  if(!p){say("kill: ("+t+"): нет такого процесса","err");return}
+  if(!hasRights(ctx)){say("kill: ("+t+"): Операция не разрешена","err");return}
+  if(!nine){say("kill: ("+t+"): сигнал проигнорирован","err");return}
+  say("[1]  Killed  "+p.name);
+  await wait(600);await leave();
+}});
+
+def("rm",{hidden:true,run:async function(a,ctx){
+  var t=a.filter(function(x){return x[0]!=="-"})[0];
+  if(!t){say("rm: пропущен операнд","err");return}
+  if(!hasRights(ctx)){say("rm: невозможно удалить '"+t+"': Отказано в доступе","err");return}
+  if(!isRmRf(a)){say("rm: невозможно удалить '"+t+"': "+(t==="/"?"это каталог":"нет такого файла или каталога"),"err");return}
+  var bar=line("Удаление сайта... 0%","err");
+  for(var n=1;n<=99;n++){bar.textContent="Удаление сайта... "+n+"%";await wait(35)}
+  await wait(3000);
+  say("No.","err");
+  await wait(1000);
+  await playNo();
+}});
+
+function playNo(){
+  return new Promise(function(res){
+    var done=false;fx.className="on";fx.textContent="";
+    function end(){if(done)return;done=true;fx.className="";fx.textContent="";fx.onclick=null;res()}
+    function hold(){setTimeout(end,NO_DELAY)}
+    function fallback(){
+      if(done)return;
+      if(NO_VIDEO)say("video: не удалось воспроизвести "+NO_VIDEO,"dim");
+      fx.textContent="";var b=document.createElement("div");b.className="big";b.textContent="НЕТ.";fx.appendChild(b);hold();
+    }
+    fx.onclick=end;
+    if(!NO_VIDEO){fallback();return}
+    var v=document.createElement("video");v.src=NO_VIDEO;v.playsInline=true;v.autoplay=true;
+    v.onended=hold;v.onerror=fallback;fx.appendChild(v);
+    var p=v.play();
+    if(p&&p.catch)p.catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(fallback)});
+  });
+}
+
+def("shutdown",{desc:"выключить систему",usage:"shutdown [now]",run:async function(a,ctx){
+  if(!hasRights(ctx)){say("shutdown: Отказано в доступе","err");return}
+  say("Система выключается...");
+  await wait(700);
+  if(!reduce){
+    var oy=Math.round(window.scrollY+window.innerHeight/2-screen.offsetTop);
+    screen.style.transformOrigin="50% "+oy+"px";
+    var an=screen.animate([
+      {transform:"scale(1,1)",opacity:1,filter:"brightness(1)"},
+      {transform:"scale(1,0.012)",opacity:1,filter:"brightness(3)",offset:.55},
+      {transform:"scale(0.015,0.012)",opacity:1,filter:"brightness(4)",offset:.85},
+      {transform:"scale(0,0)",opacity:0,filter:"brightness(1)"}
+    ],{duration:900,easing:"ease-in",fill:"forwards"});
+    await an.finished.catch(function(){});
+  }
+  screen.style.visibility="hidden";
+  fx.className="on";fx.textContent="";
+  await wait(600);
+  await leave();
+}});
+
+def("exit",{desc:"выйти из root или из терминала",run:function(){
+  say("logout");
+  if(root){root=false;return}
+  go("index.html");
+}});
+
+var plEl=document.getElementById("player"),pv=document.getElementById("pv"),pph=document.getElementById("pph");
+function plSave(){
+  try{
+    if(!pl.on){localStorage.removeItem("player");return}
+    localStorage.setItem("player",JSON.stringify({on:true,n:pl.n,t:pl.n?Math.floor(pv.currentTime*10)/10:0}));
+  }catch(e){}
+}
+function plOpen(instant){
+  pl.on=true;
+  if(instant)plEl.style.transition="none";
+  plEl.classList.add("open");
+  if(instant){void plEl.offsetHeight;plEl.style.transition=""}
+}
+function plClear(){
+  pl.n=0;pv.onerror=null;pv.onloadedmetadata=null;
+  pv.removeAttribute("src");pv.load();pph.style.display="";
+}
+function plAttach(n,t){
+  pl.n=n;pph.style.display="none";
+  pv.onerror=function(){
+    say("play: "+n+": нет такого видео","err");
+    plClear();plSave();
+  };
+  pv.onloadedmetadata=function(){if(t)pv.currentTime=t;plSave()};
+  pv.src=PLAYER_BASE+n+".mp4";
+}
+function plBlocked(e){if(e&&e.name==="NotAllowedError")say("play: браузер не дал запустить видео, введи resume","err")}
+pv.addEventListener("timeupdate",function(){
+  var now=Date.now();
+  if(pl.on&&pl.n&&now-plLast>1000){plLast=now;plSave()}
+});
+pv.addEventListener("pause",function(){if(pl.on)plSave()});
+window.addEventListener("pagehide",function(){if(pl.on)plSave()});
+
+def("player",{hidden:true,run:async function(a,ctx){
+  if(!hasRights(ctx)){say("player: Отказано в доступе","err");return}
+  if((a[0]||"").toLowerCase().replace(/[^а-яё]/g,"")!=="пожалуйста"){say("player: скажи волшебное слово","err");return}
+  if(pl.on){say("player: уже запущен","err");return}
+  await spinner(1600,"обработка…");
+  say("держи, дорогуша","hl");
+  plOpen(false);plSave();
+  await wait(reduce?0:650);
+}});
+
+def("play",{gate:true,desc:"воспроизвести видео",usage:"play <номер>",run:function(a){
+  var n=/^\d+$/.test(a[0]||"")?parseInt(a[0],10):0;
+  if(n<1){say("использование: play <номер>","err");return}
+  plAttach(n,0);
+  var p=pv.play();if(p&&p.catch)p.catch(plBlocked);
+}});
+
+def("pause",{gate:true,desc:"приостановить видео",run:function(){
+  if(!pl.n||pv.paused){say("pause: нет воспроизведения","err");return}
+  pv.pause();
+}});
+
+def("resume",{gate:true,desc:"продолжить видео",run:function(){
+  if(!pl.n){say("resume: нечего возобновлять","err");return}
+  if(!pv.paused&&!pv.ended){say("resume: уже воспроизводится","err");return}
+  var p=pv.play();if(p&&p.catch)p.catch(plBlocked);
+}});
+
+def("stop",{gate:true,desc:"закрыть плеер",run:async function(){
+  pv.pause();pl.on=false;plSave();
+  plEl.classList.remove("open");
+  await wait(reduce?0:650);
+  plClear();
+}});
+
+(function(){
+  var sv=null;
+  try{sv=JSON.parse(localStorage.getItem("player")||"null")}catch(e){}
+  if(!sv||!sv.on)return;
+  plOpen(true);
+  if(sv.n>0)plAttach(sv.n,sv.t||0);
+  setTimeout(function(){say(sv.n>0?"player: видео "+sv.n+" на паузе, resume — продолжить":"player: запущен","dim")},520);
+})();
+
+function joke(name,text){def(name,{hidden:true,run:function(){say(typeof text==="function"?text():text)}})}
+def("echo",{hidden:true,run:function(a){say(a.join(" "))}});
+def("history",{hidden:true,run:function(){hist.forEach(function(h,i){say(String(i+1).padStart(3)+"  "+h)})}});
+
+async function run(raw){
+  var text=raw.trim();if(!text)return;
+  hist.push(text);hi=hist.length;
+  if(game){playGuess(text);return}
+  var parts=text.split(/\s+/),name=ALIAS[parts[0].toLowerCase()]||parts[0].toLowerCase(),c=CMDS[name];
+  if(!avail(c)){
+    say("bash: "+parts[0]+": команда не найдена.","err");
+    return;
+  }
+  try{await c.run(parts.slice(1),{sudo:false})}catch(e){say("ошибка: "+e.message,"err")}
+}
+
+var ARGS={goto:function(){return Object.keys(PAGES)},theme:function(){return THEMES},man:names,help:names};
+function renderChips(){
+  var v=inp.value,sp=/\s/.test(v)?v.split(/\s+/):null,items=[];
+  if(game){items=[["q","q"]]}
+  else if(sp&&sp.length===2&&ARGS[sp[0].toLowerCase()]){
+    items=ARGS[sp[0].toLowerCase()]().filter(function(k){return k.indexOf(sp[1].toLowerCase())===0}).map(function(k){return[sp[0]+" "+k,k]});
+  }else if(!sp){
+    items=names().filter(function(k){return k.indexOf(v.toLowerCase())===0}).map(function(k){return[k+" ",k]});
+  }
+  chips.textContent="";
+  items.forEach(function(it){
+    var b=document.createElement("button");b.type="button";b.textContent=it[1];
+    b.onclick=function(){inp.value=it[0];inp.focus();renderChips()};
+    chips.appendChild(b);
+  });
+}
+
+form.addEventListener("submit",async function(e){
+  e.preventDefault();
+  if(busy)return;
+  var v=inp.value;inp.value="";
+  echo(v);busy=true;inp.readOnly=true;
+  try{await run(v)}finally{busy=false;inp.readOnly=false}
+  setPrompt();renderChips();down();
+});
+inp.addEventListener("input",renderChips);
+inp.addEventListener("keydown",function(e){
+  if(e.key==="ArrowUp"&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);inp.value=hist[hi]||""}
+  else if(e.key==="ArrowDown"&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||""}
+  else if(e.key==="Tab"){
+    e.preventDefault();
+    var v=inp.value.toLowerCase();if(!v||/\s/.test(v))return;
+    var m=names().filter(function(k){return k.indexOf(v)===0});
+    if(m.length===1){inp.value=m[0]+" ";renderChips()}
+  }
+});
+document.addEventListener("click",function(e){if(!window.getSelection().toString()&&e.target.tagName!=="A")inp.focus()});
+
+["612b terminal v1.0","введи help, чтобы увидеть команды",""].forEach(function(t,i){
+  setTimeout(function(){line(t,i===0?"hl":"dim")},i*160);
+});
+setPrompt();renderChips();
+})();
+</script>
+</body>
+</html>

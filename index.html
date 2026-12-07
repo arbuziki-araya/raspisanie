@@ -3,75 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f5f1">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Расписание 612-Б</title>
+<link rel="stylesheet" href="theme.css">
+<script>try{var c=localStorage.getItem("colors");if(c)document.documentElement.dataset.colors=c}catch(e){}</script>
 <style>
-:root{color-scheme:light;--bg:#f6f5f1;--card:#fff;--ink:#1d1d1f;--mute:#8a8a8e;--line:#e7e5df;--acc:#3b5bdb;--warn:#e8590c;--warnbg:#fff4e6;--add:#2f9e44;--addbg:#ebfbee}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:20px 16px 60px;max-width:640px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
-h1{font-size:26px;font-weight:700;letter-spacing:-.5px}
-.week{font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--acc);color:#fff;animation:pop .4s ease}
-.week.num{background:#2f9e44}
-a.small{color:var(--mute);font-size:13px;text-decoration:none}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.week{font-size:12px;font-weight:700;padding:2px 7px;border:1px solid var(--acc);color:var(--acc);text-transform:uppercase;letter-spacing:.5px;animation:pop .4s steps(4)}
+.week.num{border-color:var(--add);color:var(--add)}
+a.small{font-size:13px;border-bottom:1px dashed var(--mute)}
 .bar{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
-.seg{display:flex;background:#ebe9e3;border-radius:12px;padding:3px;position:relative}
-.seg button{border:0;background:none;padding:7px 12px;border-radius:9px;font:inherit;font-size:14px;color:var(--mute);cursor:pointer;transition:all .2s}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.seg{display:flex;border:1px solid var(--line);background:var(--card)}
+.seg button{border:0;background:none;padding:6px 11px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--acc);color:var(--onacc);font-weight:700}
 .nav{display:flex;align-items:center;gap:4px}
-.nav>button{flex:0 0 32px;height:44px;border:0;background:none;font-size:26px;color:var(--mute);cursor:pointer;border-radius:10px;transition:background .2s}
-.nav>button:active{background:#ebe9e3}
-.todayBtn{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0 2px;visibility:hidden}
-.days{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;flex:1;justify-content:space-between;animation:fade .3s}
-.days button{position:relative;flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 0;width:52px;font:inherit;cursor:pointer;transition:transform .15s,background .2s}
-.days button.ch::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--warn)}
-.days button:active{transform:scale(.94)}
+.nav>button{flex:0 0 32px;height:44px;border:0;background:none;font:inherit;font-size:24px;color:var(--mute);cursor:pointer}
+.nav>button:active{color:var(--acc)}
+.todayBtn{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0 2px;visibility:hidden;text-decoration:underline dashed}
+.days{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 10px 0;scrollbar-width:none;flex:1;justify-content:space-between;animation:fade .3s}
+.days button{position:relative;flex:0 0 auto;border:1px solid var(--line);background:var(--card);padding:5px 0;width:52px;font:inherit;color:var(--ink);cursor:pointer}
+.days button:active{transform:translate(1px,1px)}
+.days button.ch::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;background:var(--warn)}
 .days button b{display:block;font-size:17px}.days button small{font-size:11px;color:var(--mute)}
-.days button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.days button.on small{color:#ccc}
+.days button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}.days button.on small{color:var(--onacc);opacity:.7}
 .days button.today{border-color:var(--acc)}
-.title{font-size:15px;color:var(--mute);margin:8px 2px 10px}
-.list{display:flex;flex-direction:column;gap:8px}
-.card{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;gap:12px;box-shadow:0 1px 2px #0000000d;opacity:0;transform:translateY(10px);animation:in .35s ease forwards}
-.card .n{font-size:22px;font-weight:700;color:var(--acc);min-width:22px;line-height:1.1}
-.card .t{font-size:11px;color:var(--mute);display:block;font-weight:400}
-.card .s{font-weight:600}
-.card .m{font-size:13px;color:var(--mute);margin-top:2px}
-.card .room{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap;align-self:flex-start;background:#f1f3f5;padding:3px 8px;border-radius:8px}
-.tag{white-space:nowrap;font-size:11px;background:#edf2ff;color:var(--acc);padding:1px 6px;border-radius:6px;margin-left:4px;vertical-align:2px}
-.card.ev{background:#ecebe6;box-shadow:none;padding:9px 14px;align-items:center}
-.card.ev .s{font-weight:500;color:#55555a;font-size:14px}
+.title{font-size:14px;color:var(--mute);margin:8px 2px 12px}
+.title::before{content:"612b:~$ ";color:var(--acc)}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);padding:11px 13px;display:flex;gap:12px;box-shadow:0 0 14px rgba(var(--glow),.06);opacity:0;transform:translateY(8px);animation:in .35s steps(6) forwards}
+.card .n{font-size:22px;font-weight:700;color:var(--acc);min-width:22px;line-height:1.1;text-shadow:0 0 8px rgba(var(--glow),.35)}
+.card .t{font-size:11px;color:var(--mute);display:block;font-weight:400;text-shadow:none}
+.card .s{font-weight:700}
+.card .m{font-size:12.5px;color:var(--mute);margin-top:2px}
+.card .room{margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap;align-self:flex-start;border:1px solid var(--line);color:var(--acc);padding:1px 7px}
+.tag{white-space:nowrap;font-size:11px;border:1px solid var(--mute);color:var(--mute);padding:0 5px;margin-left:4px;vertical-align:2px}
+.card.ev{background:transparent;border-style:dashed;box-shadow:none;padding:8px 13px;align-items:center}
+.card.ev .s{font-weight:400;color:var(--mute);font-size:13px}
 .rows{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .ln{display:flex;gap:10px;align-items:flex-start}
 .ln .info{flex:1;min-width:0}
-.ln.rep,.ln.add{padding:7px 9px;border-radius:4px 12px 12px 4px}
-.ln.rep{background:var(--warnbg);border-left:3px solid var(--warn)}
-.ln.add{background:var(--addbg);border-left:3px solid var(--add)}
-.ln.rep .room,.ln.add .room{background:#fff}
+.ln.rep,.ln.add{padding:7px 9px}
+.ln.rep{background:var(--warnbg);border-left:2px solid var(--warn)}
+.ln.add{background:var(--addbg);border-left:2px solid var(--add)}
+.ln.rep .room,.ln.add .room{background:none}
 .rows.hl .ln.same{padding:0 9px 0 12px}
-.lbl{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:1px 6px;border-radius:5px;margin-bottom:3px;color:#fff}
-.lbl.rep{background:var(--warn)}.lbl.add{background:var(--add)}
-.was{font-size:13px;color:var(--mute);margin-top:3px}
+.lbl{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px}
+.lbl::before{content:"["}.lbl::after{content:"]"}
+.lbl.rep{color:var(--warn)}.lbl.add{color:var(--add)}
+.was{font-size:12.5px;color:var(--mute);margin-top:3px}
 .was s{text-decoration:line-through}
 .empty{text-align:center;color:var(--mute);padding:40px 0;animation:fade .4s}
-.note{font-size:13px;background:var(--warnbg);border-radius:12px;padding:10px 12px;margin-bottom:10px;animation:fade .4s}
+.note{font-size:13px;background:var(--warnbg);border:1px dashed var(--warn);padding:9px 11px;margin-bottom:12px;animation:fade .4s}
+.note::before{content:"[!] ";color:var(--warn);font-weight:700}
 .note b{color:var(--warn)}
 .raw{font-size:13px;margin-top:4px;white-space:pre-wrap}
-footer{margin-top:24px;font-size:12px;color:var(--mute);text-align:center}
-@keyframes in{to{opacity:1;transform:none}}
-@keyframes fade{from{opacity:0}}
-@keyframes pop{from{transform:scale(.7);opacity:0}}
+footer{margin-top:26px;font-size:12px;color:var(--mute);text-align:center}
+footer::before{content:"# "}
 </style>
 </head>
 <body>
-<header><h1>612-Б</h1><span id="week" class="week"></span></header>
+<header><h1>612-Б</h1><span class="hr"><span id="week" class="week"></span></span></header>
 <div class="bar">
   <div class="seg" id="sg">
     <button data-v="1">1 подгруппа</button><button data-v="2">2 подгруппа</button><button data-v="0">Обе</button>
   </div>
-  <a class="small" href="bells.html" style="margin-left:auto;align-self:center">🔔 Звонки</a>
+  <a class="small" href="bells.html" style="margin-left:auto;align-self:center">Звонки ›</a>
 </div>
 <div class="nav">
   <button id="prev" aria-label="Предыдущая неделя">‹</button>
@@ -143,7 +143,7 @@ function structuredSets(st){
     return !/^(по\s+замене|подстановка|замещение)$/i.test(l);
   });
   const ws=take(st.was&&st.was.subj),ns=take(st.now&&st.now.subj);
-  if(!ns.length)return null;                                   
+  if(!ns.length)return null;                                   // нечего показать как «стало» — пусть разберёт запасной способ по тексту
   const sets=[];
   if(ws.length)sets.push({subj:ws,teacher:st.was.teacher||[],room:[]});
   sets.push({subj:ns,teacher:st.now.teacher||[],room:st.now.room||[]});
@@ -157,7 +157,7 @@ function parseChange(arg){
   const sets=pre?pre.sets:[];let moved=pre?pre.moved:null;
   const cells=pre?[]:String(text||"").split("|").map(s=>s.trim()).filter(Boolean);
   for(const [ci,c] of cells.entries()){
-    const mv=c.match(/^перенос\s+с\s+(\d+)\s*пар/i);
+    const mv=c.match(/^перенос\s+с\s+(\d+)\s*пар/i);          // «Перенос с 4 пары»
     if(mv){moved=+mv[1];continue}
     if(/^по\s+замене$/i.test(c))continue;
     const lines=c.split("\n").map(s=>s.trim()).filter(Boolean);
@@ -183,15 +183,17 @@ function parseChange(arg){
 }
 
 const lkey=l=>norm(l.subj)+"|"+norm(l.teacher)+"|"+norm(l.room);
+// «МДК.01.01» и «МДК.01.01 Операционные системы» — один предмет
 const sameSubj=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))};
 
+// Итог по паре для одной подгруппы s (1 или 2):
 // same — пара как в расписании, rep — заменена (есть что было), add — подстановка (раньше пары не было)
 function resolveFor(base,chs,s){
   const b=base.filter(l=>!l.sg||l.sg===s),c=chs.filter(e=>!e.sg||e.sg===s);
   if(!c.length)return b.map(l=>({kind:"same",l}));
   const left=b.slice(),rows=[],reps=[];
   c.forEach(e=>{
-    const i=left.findIndex(l=>lkey(l)===lkey(e.now));   // замена совпала с расписанием — с хрена ли тогда выделять собственно
+    const i=left.findIndex(l=>lkey(l)===lkey(e.now));   // замена совпала с расписанием — не выделяем
     if(i>=0)rows.push({kind:"same",l:left.splice(i,1)[0]});else reps.push(e);
   });
   reps.forEach(e=>{
@@ -199,14 +201,14 @@ function resolveFor(base,chs,s){
     if(k<0&&left.length&&!e.syn)k=0;
     if(e.syn&&k<0)return;                                                 // перенос: такой пары у этой подгруппы не было
     const o=k>=0?left.splice(k,1)[0]:(e.old||null);
-    if(isNone(e.now)&&!o)return;                                          // «Нет», а пары и не было
+    if(isNone(e.now)&&!o)return;                                          // «Нет», а пары и не было — показывать нечего
     rows.push({kind:o?"rep":"add",l:e.now,old:o,moved:e.moved,movedTo:e.movedTo});
   });
   left.forEach(l=>rows.push({kind:"same",l}));
   return rows;
 }
 
-// view: 1 или 2 — одна подгруппа; 0 — обе
+// view: 1 или 2 — одна подгруппа; 0 — обе (если у подгрупп одно и то же, показываем один раз, иначе с метками 1/2 п/г)
 function resolvePair(base,chs,view){
   if(view)return resolveFor(base,chs,view);
   const r1=resolveFor(base,chs,1),r2=resolveFor(base,chs,2);
@@ -323,7 +325,7 @@ render();
 fetch("changes.json?"+Date.now()).then(r=>{offline=r.headers.get("x-from-cache")==="1";return r.json()}).then(j=>{changes=j;render()}).catch(()=>{});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{}); // работа без интернета
 </script>
-<div style="text-align:center;margin-top:10px"><a id="spooky" style="font-size:11px;color:#bbb;cursor:pointer">© 2026</a></div>
+<div style="text-align:center;margin-top:10px"><a id="spooky" style="font-size:11px;color:var(--mute);opacity:.6;cursor:pointer">© 2026</a></div>
 <div id="dark" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:99"></div>
 <img id="scr" src="scream.png" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:100">
 <audio id="snd" src="scream.ogg" preload="auto"></audio>
@@ -339,7 +341,7 @@ a.onclick=()=>{n++;
   setTimeout(()=>{
     img.style.display="block";img.style.animation="shake .1s infinite";
     s.play();if(navigator.vibrate)navigator.vibrate([300,100,300]);
-    setTimeout(close, 4000);
+    setTimeout(close, 4000); // <-- Вот эта строчка сама всё закроет ровно через 5 сек
   },4000);
 
  const close=()=>{img.style.display="none";d.style.opacity="0";d.style.pointerEvents="none";s.pause();s.currentTime=0};
