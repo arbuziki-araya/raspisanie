@@ -5,13 +5,18 @@ import io
 import json
 import re
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
+from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 from docx import Document
 
-BASE = "http://smolapo.ru/sites/default/files/Studentam/2026-2027/"
-FILES = {"today": "izm1.docx", "tomorrow": "izm2.docx"}
+PAGE_URLS = ["https://smolapo.ru/rasp-2/", "http://smolapo.ru/rasp-2/"]
+FILES_ROOT = "https://smolapo.ru/sites/default/files/Studentam/"
+MASK = "{root}{year}/izm/izm{d:%d%m}.docx"
+LOOKAHEAD = 4
 GROUP_RE = re.compile(r"(?<!\d)6\s*1\s*2\s*[-–—]?\s*Б", re.I)
 LABEL_RE = re.compile(r"^\d{3}[А-ЯЁ]{1,4}$")
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля",
@@ -168,33 +173,150 @@ def load_previous():
         return {}
 
 
+def fetch(url):
+    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    return urllib.request.urlopen(req, timeout=60).read()
+
+
+def academic_year(d):
+    y = d.year if d.month >= 8 else d.year - 1
+    return f"{y}-{y + 1}"
+
+
+def closest_year(day, month, today):
+    best = None
+    for y in (today.year - 1, today.year, today.year + 1):
+        try:
+            c = dt.date(y, month, day)
+        except ValueError:
+            continue
+        if best is None or abs((c - today).days) < abs((best - today).days):
+            best = c
+    return best
+
+
+def date_from_name(url, today):
+    m = re.search(r"izm[_-]?(\d{2})(\d{2})(?!\d)", url.rsplit("/", 1)[-1].lower())
+    return closest_year(int(m[1]), int(m[2]), today) if m else None
+
+
+def date_from_text(text, today):
+    m = re.search(r"(?<!\d)(\d{1,2})\s+(" + "|".join(MONTHS) + r")(?!\w)", text, re.I)
+    if m:
+        return closest_year(int(m[1]), MONTHS.index(m[2].lower()) + 1, today)
+    return None
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self._href, self._text = [], None, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href, self._text = dict(attrs).get("href"), []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.links.append((self._href, " ".join("".join(self._text).split())))
+            self._href = None
+
+
+def find_candidates(today):
+    """Ссылки на файлы замен прямо со страницы расписания: ищем по виду ссылки, а не по имени файла."""
+    err = None
+    for page in PAGE_URLS:
+        try:
+            html = fetch(page).decode("utf-8", "replace")
+            break
+        except Exception as e:
+            err = e
+    else:
+        raise err
+    parser = Links()
+    parser.feed(html)
+    found, seen = [], set()
+    for href, text in parser.links:
+        url = urllib.parse.urljoin(page, href)
+        if url in seen or not url.lower().split("?")[0].endswith(".docx"):
+            continue
+        if not re.search(r"izm|измен|замен", url + " " + text, re.I):
+            continue
+        seen.add(url)
+        found.append((url, text, date_from_name(url, today) or date_from_text(text, today)))
+    year = academic_year(today)
+    return [c for c in found if year in c[0]] or found
+
+
+def load_file(url, hint, today):
+    doc = Document(io.BytesIO(fetch(url)))
+    head = "\n".join(p.text for p in doc.paragraphs[:15])
+    if doc.tables:
+        head += "\n" + "\n".join(c.text for r in doc.tables[0].rows[:3] for c in r.cells)
+    in_file = find_date(head)
+    d = hint or in_file
+    if d is None:
+        raise ValueError("в файле и в ссылке не нашёл дату")
+    if d < today:
+        return None
+    info = {"url": url, "ok": True, "date": d.isoformat(), "entries": parse(doc)}
+    if in_file and in_file != d:
+        info["note"] = "дата в файле: " + in_file.isoformat()
+    return info
+
+
 def main():
     now = dt.datetime.now(TZ)
+    today = now.date()
     prev = load_previous()
-    result = {"updated": now.isoformat(timespec="minutes"), "files": {}}
-    for key, name in FILES.items():
-        url = BASE + name
-        info = {"url": url, "ok": False, "date": None, "entries": []}
+    errors, page_failed = [], False
+    try:
+        cands = find_candidates(today)
+        by_mask = False
+    except Exception as e:
+        page_failed = True
+        cands = []
+        errors.append("страница расписания: " + str(e)[:150])
+    if not cands:
+        by_mask, cands = True, []
+        for k in range(LOOKAHEAD):
+            d = today + dt.timedelta(days=k)
+            cands.append((MASK.format(root=FILES_ROOT, year=academic_year(d), d=d), "", d))
+    files, failed = {}, 0
+    for url, text, hint in cands:
+        if hint and hint < today:
+            continue
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            data = urllib.request.urlopen(req, timeout=60).read()
-            doc = Document(io.BytesIO(data))
-            head = "\n".join(p.text for p in doc.paragraphs[:15])
-            if doc.tables:
-                head += "\n" + "\n".join(c.text for r in doc.tables[0].rows[:3] for c in r.cells)
-            d = find_date(head) or (now.date() + dt.timedelta(days=1 if key == "tomorrow" else 0))
-            info.update(ok=True, date=d.isoformat(), entries=parse(doc))
-        except Exception as e:  # сайт недоступен или файл другого формата
-            old = (prev.get("files") or {}).get(key) or {}
-            if old.get("ok"):   # не затираем прошлые замены пустыми данными
-                info = {**old, "stale": True}
-            info["error"] = str(e)[:200]
-        result["files"][key] = info
-    if not any(i["ok"] and not i.get("stale") for i in result["files"].values()):
-        result["updated"] = prev.get("updated", result["updated"])   # свежих данных нет — время не обновляем
+            info = load_file(url, hint, today)
+        except urllib.error.HTTPError as e:
+            if not (by_mask and e.code == 404):
+                failed += 1
+                errors.append(f"{url.rsplit('/', 1)[-1]}: HTTP {e.code}")
+            continue
+        except Exception as e:
+            failed += 1
+            errors.append(f"{url.rsplit('/', 1)[-1]}: {str(e)[:120]}")
+            continue
+        if info:
+            files[info["date"]] = info
+    for old in (prev.get("files") or {}).values():
+        if old.get("ok") and old.get("date", "") >= today.isoformat() and old["date"] not in files:
+            files[old["date"]] = {**old, "stale": True}
+    result = {"updated": now.isoformat(timespec="minutes"), "files": dict(sorted(files.items()))}
+    if errors:
+        result["errors"] = errors
+    fresh = any(not i.get("stale") for i in files.values())
+    if not fresh:
+        result["updated"] = prev.get("updated", result["updated"])   # свежих данных нет: время не обновляем
     with open("changes.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=1)
     print(json.dumps(result, ensure_ascii=False, indent=1))
+    return 1 if (page_failed and not fresh) or (failed and not fresh and not by_mask) else 0
 
 
 if __name__ == "__main__":
