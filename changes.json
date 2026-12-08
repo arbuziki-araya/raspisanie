@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T16:22+03:00",
+ "updated": "2026-12-08T06:31+03:00",
  "files": {
   "today": {
    "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm1.docx",
@@ -79,7 +79,9 @@
       ]
      }
     }
-   ]
+   ],
+   "stale": true,
+   "error": "HTTP Error 404: Not Found"
   },
   "tomorrow": {
    "url": "http://smolapo.ru/sites/default/files/Studentam/2026-2027/izm2.docx",
