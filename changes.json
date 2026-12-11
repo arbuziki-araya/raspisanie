@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T03:02+03:00",
+ "updated": "2026-12-11T12:12+03:00",
  "files": {
   "2026-12-11": {
    "url": "https://smolapo.ru/sites/default/files/Studentam/2026-2027/izm/izm1112.docx",
@@ -79,6 +79,37 @@
       "teacher": [],
       "room": [
        "к/к11"
+      ]
+     }
+    }
+   ]
+  },
+  "2026-12-12": {
+   "url": "https://smolapo.ru/sites/default/files/Studentam/2026-2027/izm/izm1212.docx",
+   "ok": true,
+   "date": "2026-12-12",
+   "entries": [
+    {
+     "pairs": [
+      2,
+      3
+     ],
+     "text": "Подстановка | Математика | Ромашкова И. А. | 403",
+     "was": {
+      "subj": [
+       "Подстановка"
+      ],
+      "teacher": []
+     },
+     "now": {
+      "subj": [
+       "Математика"
+      ],
+      "teacher": [
+       "Ромашкова И. А."
+      ],
+      "room": [
+       "403"
       ]
      }
     }
