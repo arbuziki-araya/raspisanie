@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T10:13+03:00",
+ "updated": "2026-12-17T17:21+03:00",
  "files": {
   "2026-12-17": {
    "url": "https://smolapo.ru/sites/default/files/Studentam/2026-2027/izm/izm1712.docx",
@@ -136,6 +136,12 @@
      }
     }
    ]
+  },
+  "2026-12-18": {
+   "url": "https://smolapo.ru/sites/default/files/Studentam/2026-2027/izm/izm1812.docx",
+   "ok": true,
+   "date": "2026-12-18",
+   "entries": []
   }
  }
 }
